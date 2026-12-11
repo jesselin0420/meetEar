@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 rem 第一次用：建立 Python 虛擬環境並安裝套件（需要先裝 Python 3.10 以上）
 cd /d "%~dp0"
 py -3 -m venv .venv || goto :err
