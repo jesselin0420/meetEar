@@ -1,5 +1,0 @@
-pycaw
-comtypes
-psutil
-pystray
-pillow
