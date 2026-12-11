@@ -5,6 +5,9 @@
   Ctrl+Alt+M      換下一個當主會議
   Ctrl+Alt+↑ / ↓  背景會議大聲一點 / 小聲一點
 
+兩個會議都在 Chrome 時：選單「開背景會議用的 Chrome」另外開一個 Chrome，
+背景會議在那裡開，Windows 就能把兩個 Chrome 分開調。
+
 之後的第 2 階段：監聽背景會議有沒有人叫到你（見 README.md）。
 """
 import logging
@@ -29,16 +32,51 @@ log = logging.getLogger("meetear")
 class Controller:
     def __init__(self, cfg):
         self.cfg = cfg
-        self.main = None   # 主會議的執行檔名稱
+        self.main = None   # 主會議的程式代號（見 audio.py）
+        self.known = set()   # 上次看到在出聲的
         self.lock = threading.RLock()
 
-    def name(self, exe):
-        return self.cfg["apps"].get(exe, exe)
+    def name(self, key):
+        exe, bg, _ = key.partition(audio.BG)
+        name = self.cfg["apps"].get(exe, exe)
+        return name + "（背景會議用）" if bg else name
 
     def active(self):
-        """現在有聲音 session 的會議軟體：[(執行檔名稱, sessions), ...]，照設定檔的順序。"""
+        """現在有聲音 session 的會議軟體：[(程式代號, sessions), ...]，照設定檔的順序。"""
         by = audio.sessions_by_app()
-        return [(exe, by[exe]) for exe in self.cfg["apps"] if exe in by]
+        res = []
+        for exe in self.cfg["apps"]:
+            for key in (exe, exe + audio.BG):
+                if key in by:
+                    res.append((key, by[key]))
+        return res
+
+    def tick(self):
+        """每隔幾秒：新出現的會議套用音量。
+        還沒設主會議、但背景會議用的瀏覽器在出聲：其他的自動當主會議。"""
+        with self.lock:
+            active = self.active()
+            keys = [k for k, _ in active]
+            new = [k for k in keys if k not in self.known]
+            self.known = set(keys)
+            if self.main is None:
+                if any(k.endswith(audio.BG) for k in keys):
+                    others = [k for k in keys if not k.endswith(audio.BG)]
+                    if others:
+                        self.set_main(others[0])
+                return
+            for k, sessions in active:
+                if k in new and k != self.main:
+                    audio.set_volume(sessions, self.cfg["background_volume"])
+
+    def launch_bg_browser(self):
+        exe = self.cfg.get("bg_browser", "chrome.exe").lower()
+        err = audio.launch_bg_browser(exe, self.cfg.get("bg_browser_path") or None, self.cfg.get("bg_url") or None)
+        if err:
+            log.warning("%s", err)
+        else:
+            log.info("開了背景會議用的 %s", exe)
+        return err
 
     def set_main(self, exe):
         with self.lock:
@@ -102,7 +140,7 @@ def do(f, *args):
     return lambda: f(*args)
 
 
-def build_menu(ctl, quit_cb):
+def build_menu(ctl, quit_cb, launch_cb):
     def items():
         active = ctl.active()
         if not active:
@@ -114,6 +152,8 @@ def build_menu(ctl, quit_cb):
                 sub.append(pystray.MenuItem(f"音量 {pct(v)}", do(ctl.set_app_volume, exe, v)))
             yield pystray.MenuItem(label, pystray.Menu(*sub))
         yield pystray.Menu.SEPARATOR
+        browser = ctl.cfg["apps"].get(ctl.cfg.get("bg_browser", "chrome.exe").lower(), "瀏覽器")
+        yield pystray.MenuItem(f"開背景會議用的 {browser}", launch_cb)
         bg = [pystray.MenuItem(pct(v), do(ctl.set_background, v),
                                checked=lambda item, v=v: abs(ctl.cfg["background_volume"] - v) < 0.001, radio=True)
               for v in (0.0, 0.05, 0.1, 0.15, 0.25, 0.4)]
@@ -135,6 +175,7 @@ def main():
             try:
                 main_name = ctl.name(ctl.main) if ctl.main else "未設定"
                 icon.title = f"MeetEar｜主會議：{main_name}｜背景 {pct(ctl.cfg['background_volume'])}"
+                ctl.tick()
                 icon.update_menu()
             except Exception:
                 log.exception("更新選單失敗")
@@ -153,7 +194,19 @@ def main():
             ctl.restore()
         icon.stop()
 
-    icon.menu = build_menu(ctl, quit_cb)
+    first_launch_flag = os.path.join(audio.BG_ROOT, ".used")
+
+    def launch_cb():
+        err = ctl.launch_bg_browser()
+        if err:
+            icon.notify(err, "MeetEar")
+        elif not os.path.exists(first_launch_flag):
+            open(first_launch_flag, "w").close()
+            icon.notify("這是另一個獨立的瀏覽器：第一次要登入帳號。\n"
+                        "建議換一個主題顏色，比較分得出哪個是背景會議。\n"
+                        "背景會議在這裡開，主會議在平常的瀏覽器開。", "MeetEar")
+
+    icon.menu = build_menu(ctl, quit_cb, launch_cb)
 
     def setup(icon_):
         icon_.visible = True

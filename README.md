@@ -21,10 +21,19 @@
   - `Ctrl+Alt+↑ / ↓`：背景會議大聲／小聲一點
 - 結束時會把會議軟體的音量都還原成 100%（Windows 會記住每個程式的音量，不還原的話下次開會還是很小聲）
 
-## 限制
+## 兩個會議都在 Chrome
 
-- Windows 是**一個程式一組音量**：兩個會議都開在同一個瀏覽器（例如兩個 Meet 分頁）分不開。
-  解法：其中一個改用別的瀏覽器，或用會議軟體的桌面版。
+Windows 是**一個程式一組音量**：同一個 Chrome 的所有分頁共用一組，兩個 Meet 分頁分不開。
+
+解法：圖示選單按「**開背景會議用的 Chrome**」，MeetEar 會另外開一個獨立的 Chrome
+（自己的資料夾 `%LOCALAPPDATA%\MeetEar\browser`），Windows 會把它當成另一個程式。
+
+- **背景會議**在這個 Chrome 開，**主會議**在平常的 Chrome 開
+- 第一次要在這個 Chrome 登入 Google 帳號；建議換一個主題顏色，比較分得出來
+- 兩個都在出聲時，平常的 Chrome 自動當主會議、這個當背景；`Ctrl+Alt+M` 可以對調
+- 想改用 Edge：`config.json` 的 `bg_browser` 改成 `msedge.exe`
+
+## 限制
 - 會議軟體不在清單裡、或執行檔名稱不同時：開會時跑 `tools\list_sessions.py`，把看到的執行檔名稱加進 `config.json` 的 `apps`。
 
 ## 第 2 階段：監聽背景會議有沒有人叫到你（規劃中）

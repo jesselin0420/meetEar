@@ -23,6 +23,10 @@ DEFAULT = {
     "main_volume": 1.0,          # 主會議的音量
     "background_volume": 0.15,   # 背景會議的音量
     "step": 0.05,                # 快速鍵每按一下調多少
+    # 「開背景會議用的瀏覽器」：開哪一個、從哪個網址開始；路徑空白＝自動找
+    "bg_browser": "chrome.exe",
+    "bg_browser_path": "",
+    "bg_url": "https://meet.google.com",
     "restore_on_exit": True,     # 結束時把會議軟體的音量都還原成 100%（Windows 會記住每個程式的音量）
     "hotkeys": {
         "swap": "ctrl+alt+m",          # 換下一個當主會議
