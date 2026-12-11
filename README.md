@@ -37,7 +37,7 @@
 | 2. 字幕讀得到嗎 | `.venv\Scripts\python tools\dump_uia.py Teams --watch` | 看得到字幕句子和發言人名字 |
 | 3. 聽得出名字嗎 | `.venv\Scripts\python tools\whisper_test.py 錄音.wav 林家宏 家宏 Jesse` | 名字辨識得到、速度夠快 |
 
-測試 2、3 要先裝：`.venv\Scripts\pip install -r requirements-test.txt`
+測試 2、3 要先裝：`.venv\Scripts\python -m pip install -r requirements-test.txt`
 
 ### 規劃的做法
 
