@@ -1,0 +1,4 @@
+# 試第 2 點（監聽有沒有人叫你）用的，主程式不需要
+uiautomation
+faster-whisper
+pypinyin

@@ -1,0 +1,19 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "MeetEar",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/meetear.py",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "列出所有程式的聲音",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/tools/list_sessions.py",
+            "console": "integratedTerminal"
+        }
+    ]
+}
